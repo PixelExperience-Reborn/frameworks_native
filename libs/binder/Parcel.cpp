@@ -437,11 +437,15 @@ status_t Parcel::unflattenBinder(sp<IBinder>* out) const
 
                     acquiredEnteringBinders[objectPos] = binder;
 
-                    if (status_t status =
-                                rpcFields->mSession->state()
-                                        ->flushExcessBinderRefs(*rpcFields->mSession, addr, binder);
-                        status != OK) {
-                        return status;
+                    // A local binder keeps its references through sp<>s; drop the one
+                    // reference taken for this receipt (deferred until timesRecd is 0).
+                    if (binder->remoteBinder() == nullptr) {
+                        if (status_t status = rpcFields->mSession->state()
+                                                      ->maybeSendDecStrong(*rpcFields->mSession,
+                                                                           addr, /*count=*/1);
+                            status != OK) {
+                            return status;
+                        }
                     }
                 } else {
                     binder = rpcFields->mSession->state()->lookupAddress(addr);
