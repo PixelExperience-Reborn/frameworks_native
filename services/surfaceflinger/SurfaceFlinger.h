@@ -1548,6 +1548,9 @@ private:
 
     bool mLayerCachingEnabled = false;
     bool mBackpressureGpuComposition = false;
+    // PixelExperience-Reborn: debug.sf.disable_backpressure=1 keeps composing while the
+    // previous present fence is pending, instead of skipping the frame (as Android 14)
+    bool mPropagateBackpressure = true;
 
     LayerTracing mLayerTracing;
     std::optional<TransactionTracing> mTransactionTracing;
