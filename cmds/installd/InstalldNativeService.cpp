@@ -194,15 +194,6 @@ binder::Status checkArgumentPackageName(const std::string& packageName) {
     }
 }
 
-binder::Status checkArgumentFileName(const std::string& path) {
-    if (is_valid_filename(path)) {
-        return ok();
-    } else {
-        return exception(binder::Status::EX_ILLEGAL_ARGUMENT,
-                         StringPrintf("File name %s is malformed", path.c_str()));
-    }
-}
-
 binder::Status checkArgumentPath(const std::string& path) {
     if (path.empty()) {
         return exception(binder::Status::EX_ILLEGAL_ARGUMENT, "Missing path");
@@ -241,6 +232,10 @@ binder::Status checkArgumentFileName(const std::string& path) {
             return exception(binder::Status::EX_ILLEGAL_ARGUMENT,
                              StringPrintf("Name %s is malformed", path.c_str()));
         }
+    }
+    if (!is_valid_filename(path)) {
+        return exception(binder::Status::EX_ILLEGAL_ARGUMENT,
+                         StringPrintf("File name %s is malformed", path.c_str()));
     }
     return ok();
 }
