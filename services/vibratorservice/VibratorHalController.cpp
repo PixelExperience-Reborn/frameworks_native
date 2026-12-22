@@ -19,6 +19,9 @@
 #include <aidl/android/hardware/vibrator/IVibrator.h>
 #include <android/binder_manager.h>
 
+#include <initializer_list>
+#include <string>
+
 #include <utils/Log.h>
 
 #include <vibratorservice/VibratorCallbackScheduler.h>
@@ -46,12 +49,18 @@ std::shared_ptr<HalWrapper> connectHal(std::shared_ptr<CallbackScheduler> schedu
         return nullptr;
     }
 
-    auto serviceName = std::string(IVibrator::descriptor) + "/default";
-    if (AServiceManager_isDeclared(serviceName.c_str())) {
+    // The "default" instance, or else the one the vibrator service of Xiaomi vendor images
+    // registers, the only one their own framework looks for: it plays the predefined effects with
+    // the waveforms tuned for the device.
+    for (const char* instance : {"default", "vibratorfeature"}) {
+        auto serviceName = std::string(IVibrator::descriptor) + "/" + instance;
+        if (!AServiceManager_isDeclared(serviceName.c_str())) {
+            continue;
+        }
         std::shared_ptr<IVibrator> hal = IVibrator::fromBinder(
                 ndk::SpAIBinder(AServiceManager_waitForService(serviceName.c_str())));
         if (hal) {
-            ALOGV("Successfully connected to Vibrator HAL AIDL service.");
+            ALOGV("Successfully connected to Vibrator HAL AIDL service %s.", serviceName.c_str());
             return std::make_shared<AidlHalWrapper>(std::move(scheduler), std::move(hal));
         }
     }
